@@ -62,7 +62,7 @@ test('límite de solicitudes en la cotización responde 429 con Retry-After',asy
 });
 
 test('pago aprobado notifica una sola vez al comprador y al comercio',async()=>{
- const db=openLocalStore(':memory:');const env={PAYMENTS_DB:db,PAYMENT_SECRET:secret,MP_ACCESS_TOKEN:fakeMp,SHIPPING_CLP:'0',...mailEnv};
+ const db=openLocalStore(':memory:');const env={PAYMENTS_DB:db,PAYMENT_SECRET:secret,MP_ACCESS_TOKEN_TEST:fakeMp,SHIPPING_CLP:'0',...mailEnv};
  await saveQuote(db,{id:'quote-1',total:40000,shipping:0,items:[{name:'Par <b>',options:['40'],qty:1,price:40000}]},validateCustomer(customer));
  await updateOrder(db,'quote-1',{provider:'mercadopago',provider_id:'pref-1'});
  const token=await sign({id:'quote-1',provider:'mercadopago',providerId:'pref-1',total:40000,expires:Date.now()+10000},secret);
@@ -89,7 +89,7 @@ test('sin configuración de correo el pago sigue y un envío fallido libera el a
 });
 
 test('pago rechazado queda registrado como fallido y no sobrescribe un pago acreditado',async()=>{
- const db=openLocalStore(':memory:');const env={PAYMENTS_DB:db,PAYMENT_SECRET:secret,MP_ACCESS_TOKEN:fakeMp,SHIPPING_CLP:'0'};
+ const db=openLocalStore(':memory:');const env={PAYMENTS_DB:db,PAYMENT_SECRET:secret,MP_ACCESS_TOKEN_TEST:fakeMp,SHIPPING_CLP:'0'};
  await saveQuote(db,{id:'q',total:1000});await updateOrder(db,'q',{provider:'mercadopago',provider_id:'pref'});
  const token=await sign({id:'q',provider:'mercadopago',providerId:'pref',total:1000,expires:Date.now()+10000},secret);
  const original=globalThis.fetch;let status='rejected';
