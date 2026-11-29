@@ -4,7 +4,7 @@
 
 1. Copia `.env.example` a `.env.local`.
 2. Genera una clave: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Guárdala en `PAYMENT_SECRET`.
-3. Mantén `PAYMENT_MODE=sandbox`. Configura el token de prueba de Mercado Pago o las credenciales sandbox de PayPal.
+3. Mantén `PAYMENT_MODE=sandbox`. Configura `MP_ACCESS_TOKEN_TEST` con el token de prueba de Mercado Pago o las credenciales sandbox de PayPal.
 4. Conserva `SHIPPING_CLP=6000` para cobrar $6.000 CLP en subtotales de hasta $50.000 CLP inclusive. Sobre $50.000 CLP, el despacho es gratis. Un valor vacío bloquea los pagos.
 5. Ejecuta `npm run dev`. Abre la URL que imprime Vite y visita `/pago`.
 
@@ -34,7 +34,7 @@ Si G5 falla, el Worker entrega la última copia correcta de cada listado o ficha
 
 Para producción, crea una base D1 y agrega a `wrangler.jsonc` una entrada `d1_databases` con `binding: "PAYMENTS_DB"`, el nombre y el ID reales que entregue Cloudflare. Aplica `migrations/0001_payments.sql` a esa base. Las columnas de `migrations/0002_customer_events.sql` (`customer`, `last_event`, `notified`) las agrega el Worker automáticamente la primera vez que usa la base; aplicar ese archivo a mano es opcional. No se inventó un ID ni se creó infraestructura remota en este trabajo.
 
-Configura los secretos en el Worker mediante el panel de Cloudflare o `wrangler secret put NOMBRE`. Las variables locales no se transfieren automáticamente al Worker. Configura `PUBLIC_ORIGIN` con el origen HTTPS exacto de tu tienda, sin barra final. Repite las pruebas sandbox antes de activar `PAYMENT_MODE=live` y reemplaza las credenciales de prueba por las de producción.
+Configura los secretos en el Worker mediante el panel de Cloudflare o `wrangler secret put NOMBRE`. Las variables locales no se transfieren automáticamente al Worker. Configura `PUBLIC_ORIGIN` con el origen HTTPS exacto de tu tienda, sin barra final. Repite las pruebas sandbox antes de activar `PAYMENT_MODE=live` y configura `MP_ACCESS_TOKEN` con las credenciales de producción (sin reemplazar `MP_ACCESS_TOKEN_TEST`).
 
 ## Confirmación automática
 
