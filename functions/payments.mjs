@@ -128,15 +128,26 @@ export async function payments(request,env,ctx){try{
   }
   return reply({quote,token:await sign(quote,env.PAYMENT_SECRET)});
  }
+ // Recuperación de Checkout Pro: solo consulta un pago existente, nunca crea ni captura.
+ if(path==='/api/payments/recover'){
+  const reference=String(body.reference||'');
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(reference))fail('Falta la referencia del pedido.',400);
+  const existing=await getOrder(env.PAYMENTS_DB,reference);
+  if(!existing||existing.provider!=='mercadopago')fail('Pedido desconocido.',404);
+  const p=await mercadoPayment(env,body.paymentId);
+  if(String(p.id)!==String(body.paymentId)||p.external_reference!==reference)fail('El pago no corresponde a esta compra.',409);
+  return reply({...await applyMercadoPayment(env,p,ctx),email:config.email});
+ }
  const q=await verify(body.token,env.PAYMENT_SECRET);
  const order=await getOrder(env.PAYMENTS_DB,q.id);if(!order)fail('Pedido no encontrado.',404);
  if(path==='/api/payments/create'){
+  if(q.provider||q.providerId||JSON.parse(order.quote).expires<Date.now())fail('Cotización vencida o sesión de confirmación. No se creó otro cobro.',409);
   if(!['mercadopago','paypal','transfer'].includes(body.provider)||!config[body.provider])fail('Este método aún no está habilitado.',503);
   if(order.status==='paid')fail('Este pedido ya está pagado.',409);
   if(order.provider&&order.provider!==body.provider)fail('Ya iniciaste este pedido con otro método. Vuelve a cotizar para cambiarlo.',409);
   if(!await claimProvider(env.PAYMENTS_DB,q.id,body.provider))fail('Este pedido ya se inició con otro método o ya está pagado.',409);
   if(body.provider==='transfer'){await updateOrder(env.PAYMENTS_DB,q.id,{provider:'transfer',status:'pending_manual_review'});await later(ctx,notifyOrder(env,q.id,'transfer'));return reply({status:'pending_manual_review',reference:q.id,details:env.TRANSFER_DETAILS,total:q.total,email:config.email});}
-  if(order.redirect&&order.provider_id)return reply({redirect:order.redirect,token:await sign({...q,provider:order.provider,providerId:order.provider_id},env.PAYMENT_SECRET)});
+  if(order.redirect&&order.provider_id)return reply({redirect:order.redirect,token:await sign({...q,provider:order.provider,providerId:order.provider_id,expires:Date.now()+24*60*60*1000},env.PAYMENT_SECRET)});
   if(body.provider==='mercadopago'&&env.PAYMENT_MODE==='live'&&!origin.startsWith('https:'))fail('Para cobrar en modo real la tienda debe usar HTTPS (PUBLIC_ORIGIN).',503);
   await updateOrder(env.PAYMENTS_DB,q.id,{provider:body.provider,status:'creating'});
   let customer=null;try{customer=JSON.parse(order.customer||'null');}catch{}
@@ -151,7 +162,7 @@ export async function payments(request,env,ctx){try{
   if(!redirect||!/^https:\/\//.test(redirect))fail('El proveedor no devolvió una dirección de pago.',502);
   }catch(error){await setStatusUnlessPaid(env.PAYMENTS_DB,q.id,'quoted');throw error;}
   await updateOrder(env.PAYMENTS_DB,q.id,{provider:body.provider,provider_id:String(providerId),redirect,status:'pending'});
-  return reply({redirect,token:await sign({...q,provider:body.provider,providerId},env.PAYMENT_SECRET)});
+  return reply({redirect,token:await sign({...q,provider:body.provider,providerId,expires:Date.now()+24*60*60*1000},env.PAYMENT_SECRET)});
  }
  if(path==='/api/payments/confirm'){
   if(order.provider!==q.provider||order.provider_id!==String(q.providerId))fail('Sesión de proveedor incorrecta.',409);
