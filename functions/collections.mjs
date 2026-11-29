@@ -15,7 +15,7 @@ export async function getCollection(id,kind='shoes',page=1){
  const options={headers:{'User-Agent':'BadreasonCatalog/1.0'},redirect:'error',signal:AbortSignal.timeout(20000)};
  let response;try{response=await fetch(target,options);}catch(error){if(!search)throw error;}
  if(search&&!response?.ok){target=origin+'/product-category/clothes/'+(page>1?`page/${page}/`:'');response=await fetch(target,{...options,signal:AbortSignal.timeout(20000)});}
- if(!response.ok)throw Error('G5 no está disponible.');
+ if(!response.ok)throw Error('El catálogo no está disponible.');
  const fx=await getExchangeRate();const data=parseCatalog(await response.text(),fx);
  const clothing=/cloth|jersey|shirt|short|pant|jacket|suit|hoodie|sweat|tracksuit|north face|moncler|vest|tee|polo|apparel|top|uniform/i;
  const products=data.products.filter(p=>kind==='shoes'?!/\b(bag|socks?|laces?|shoe box)\b/i.test(p.name):!search||(clothing.test(p.name)&&new RegExp(group.clothingPattern,'i').test(p.name)));
