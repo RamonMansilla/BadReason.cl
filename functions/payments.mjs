@@ -131,11 +131,12 @@ export async function payments(request,env,ctx){try{
  // Recuperación de Checkout Pro: solo consulta un pago existente, nunca crea ni captura.
  if(path==='/api/payments/recover'){
   const reference=String(body.reference||'');
-  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(reference))fail('Falta la referencia del pedido.',400);
-  const existing=await getOrder(env.PAYMENTS_DB,reference);
-  if(!existing||existing.provider!=='mercadopago')fail('Pedido desconocido.',404);
   const p=await mercadoPayment(env,body.paymentId);
-  if(String(p.id)!==String(body.paymentId)||p.external_reference!==reference)fail('El pago no corresponde a esta compra.',409);
+  const verifiedReference=String(p.external_reference||'');
+  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(verifiedReference)|| (reference&&reference!==verifiedReference))fail('El pago no corresponde a esta compra.',409);
+  const existing=await getOrder(env.PAYMENTS_DB,verifiedReference);
+  if(!existing||existing.provider!=='mercadopago')fail('Pedido desconocido.',404);
+  if(String(p.id)!==String(body.paymentId))fail('El pago no corresponde a esta compra.',409);
   return reply({...await applyMercadoPayment(env,p,ctx),email:config.email});
  }
  const q=await verify(body.token,env.PAYMENT_SECRET);
