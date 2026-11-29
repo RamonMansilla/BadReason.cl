@@ -43,7 +43,7 @@ Para servir en `www.badreason.cl` o `badreason.cl` desde Workers, el dominio deb
 
 ## API y precios
 
-`functions/worker.mjs` valida solicitudes y obtiene las páginas públicas de G5. `functions/catalog.mjs` interpreta catálogo, productos, tallas y categorías. `functions/pricing.mjs` aplica un recargo de 30% y convierte a CLP usando la tasa USD/CLP de Mindicador, almacenada en caché seis horas y con respaldo versionado.
+`functions/worker.mjs` valida solicitudes y obtiene las páginas públicas de G5. `functions/catalog.mjs` interpreta catálogo, productos, tallas y categorías. `functions/pricing.mjs` aplica un recargo fijo de $26.000 CLP y convierte a CLP usando la tasa USD/CLP de Mindicador, almacenada en caché seis horas y con respaldo versionado.
 
 El Worker sirve las páginas de la SPA para rutas como `/catalogo`, `/categorias`, `/producto/:slug` y `/carrito`; `/api/*` pasa por el Worker. La búsqueda, las fichas y las categorías usan la misma URL de origen. Las solicitudes a activos estáticos no se facturan como invocaciones del Worker. En el plan gratuito, las rutas dinámicas que usan `/api/*` comparten el límite actual de 100.000 solicitudes diarias.
 
