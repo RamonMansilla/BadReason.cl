@@ -11,7 +11,7 @@ const post=(path,body)=>new Request('http://localhost/api/payments/'+path,{metho
 
 test('en modo real Mercado Pago exige HTTPS y un fallo del proveedor no deja el pedido en creating',async()=>{
  const db=openLocalStore(':memory:');
- const env={PAYMENTS_DB:db,PAYMENT_SECRET:secret,MP_ACCESS_TOKEN:fake,SHIPPING_CLP:'0'};
+ const env={PAYMENTS_DB:db,PAYMENT_SECRET:secret,MP_ACCESS_TOKEN_TEST:fake,SHIPPING_CLP:'0'};
  await saveQuote(db,{id:'c',items:[],total:1000,shipping:0});
  const token=await sign({id:'c',items:[],total:1000,shipping:0,expires:Date.now()+10000},secret);
  const original=globalThis.fetch;
@@ -28,7 +28,7 @@ test('en modo real Mercado Pago exige HTTPS y un fallo del proveedor no deja el 
 
 test('un pago aprobado se registra aunque el pedido haya quedado sin provider_id',async()=>{
  const db=openLocalStore(':memory:');
- const env={PAYMENTS_DB:db,PAYMENT_SECRET:secret,MP_ACCESS_TOKEN:fake,MP_WEBHOOK_SECRET:secret,SHIPPING_CLP:'0'};
+ const env={PAYMENTS_DB:db,PAYMENT_SECRET:secret,MP_ACCESS_TOKEN_TEST:fake,MP_WEBHOOK_SECRET:secret,SHIPPING_CLP:'0'};
  await saveQuote(db,{id:'r',total:1000});
  await updateOrder(db,'r',{provider:'mercadopago',status:'creating'});
  const original=globalThis.fetch;
