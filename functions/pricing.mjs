@@ -1,6 +1,6 @@
 import fallback from './exchange-rate.json' with { type: 'json' };
 export const markup = (value, rate = fallback.rate) => Math.round(priceCLP(value, rate) / rate * 100) / 100;
-export const priceCLP = (value, rate = fallback.rate) => Math.round(Number(value) * rate) + 30000;
+export const priceCLP = (value, rate = fallback.rate) => Math.round(Number(value) * rate) + 26000;
 export const defaultExchangeRate = fallback;
 const bankRateUrl = 'https://api.frankfurter.dev/v2/rate/USD/CLP?providers=BCCH';
 const maxAge = 7 * 24 * 60 * 60 * 1000;
