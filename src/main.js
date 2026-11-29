@@ -79,9 +79,9 @@ async function checkoutPage(){
   if(params.has('cancel')){status.textContent='Cancelaste el pago. No se realizó ningún cobro.';paymentResult('fail','Pago cancelado.','<p>Puedes volver a intentarlo cuando quieras. Tu carrito sigue guardado.</p>',`<a class="button" href="/pago">Volver a intentar ${icon('arrow')}</a>`);return;}
   if(params.has('return')){
    let token=null;try{token=sessionStorage.getItem('badreason-payment');}catch{}
-   if(!token)throw Error('No encontramos la sesión de esta compra. Revisa el estado del pago en tu cuenta del proveedor antes de repetirlo.');
+   const paymentId=params.get('payment_id')||params.get('collection_id');const reference=params.get('external_reference');
    status.textContent='Verificando el pago directamente con el proveedor…';$('#payment-flow').innerHTML='<div class="loading">VERIFICANDO PAGO…</div>';
-   const result=await paymentApi('confirm',{token,paymentId:params.get('payment_id')});const email=result.email?' Te enviamos la confirmación por correo.':'';
+   let result;try{if(!token)throw Error('Sesión no disponible');result=await paymentApi('confirm',{token,paymentId});}catch(error){if(params.get('return')!=='mercadopago'||!paymentId||!reference)throw error;result=await paymentApi('recover',{paymentId,reference});}const email=result.email?' Te enviamos la confirmación por correo.':'';
    if(result.status==='paid'){orderDone(result.reference);try{sessionStorage.setItem('badreason-last-receipt',JSON.stringify(result));}catch{}status.textContent='Pago verificado por el proveedor.';paymentResult('ok','¡Gracias! Tu pago está confirmado.',`<dl><dt>Pedido</dt><dd>${esc(String(result.reference).slice(0,8).toUpperCase())}</dd><dt>Comprobante</dt><dd>${esc(result.receipt)}</dd></dl><p>Te contactaremos para coordinar la entrega.${email} Guarda estos datos.</p>`,`<a class="button" href="/catalogo">Seguir explorando ${icon('arrow')}</a>`);}
    else if(result.status==='failed'){try{sessionStorage.removeItem('badreason-payment');}catch{}status.textContent='El proveedor rechazó el pago.';paymentResult('fail','El pago fue rechazado.','<p>No se realizó ningún cobro. Puedes intentarlo con otro medio o tarjeta; tu carrito sigue guardado.</p>',`<a class="button" href="/pago">Intentar nuevamente ${icon('arrow')}</a>`);}
    else{status.textContent='El pago todavía no está confirmado.';paymentResult('wait','Tu pago está en proceso.','<p>El proveedor aún no lo confirma (por ejemplo, un pago en efectivo o en revisión). Te avisaremos cuando se acredite. No vuelvas a pagar este pedido.</p>',`<a class="button" href="${esc(location.pathname+location.search)}">Revisar otra vez ${icon('arrow')}</a>`);}
@@ -118,7 +118,7 @@ async function checkoutPage(){
     });
    }catch(err){status.textContent=err.message;error.textContent=err.message;error.hidden=false;submit.disabled=false;}
   };
- }catch(e){status.textContent=e.message;}
+ }catch(e){status.textContent=new URLSearchParams(location.search).has('return')?'No pudimos confirmar el pago todavía. No vuelvas a pagar.':e.message;if(new URLSearchParams(location.search).has('return'))paymentResult('wait','Estamos verificando tu compra.','<p>Conserva el comprobante del proveedor. Puedes consultar nuevamente sin generar otro cobro.</p>',`<a class="button" href="${esc(location.pathname+location.search)}">Revisar otra vez ${icon('arrow')}</a>`);}
 }
 let legalData=null;
 async function legalPage(slug){
