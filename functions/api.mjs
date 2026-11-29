@@ -13,5 +13,5 @@ export async function handleApi(req,res){
  else if(path.startsWith('/product/')){const id=path.slice(9);if(!/^[a-z0-9-]+$/.test(id))return res.status(400).json({error:'Producto inválido'});target=origin+'/product/'+id+'/';product=true;}
  else return res.status(404).json({error:'Ruta no encontrada'});
  const upstream=await fetch(target,{signal:AbortSignal.timeout(20000),headers:{'User-Agent':'BadreasonCatalog/1.0'},redirect:'error'});if(!upstream.ok)throw new Error('Proveedor no disponible');const html=await upstream.text();const fx=await getExchangeRate();const data=product?parseProduct(html,target,fx):parseCatalog(html,fx);if(path==='/catalog'&&!data.products.length)throw new Error('Catálogo no disponible');res.set('Cache-Control','public, max-age=120, s-maxage=300').json({...data,exchangeRate:fx,source:'live',updatedAt:new Date().toISOString()});
- }catch{res.status(502).json({error:'No se pudo consultar G5. Intenta nuevamente.'});}
+ }catch{res.status(502).json({error:'No se pudo consultar el catálogo. Intenta nuevamente.'});}
 }
