@@ -110,10 +110,10 @@ export async function payments(request,env,ctx){try{
      headers:{'User-Agent':'BadreasonCatalog/1.0'},
      redirect:'manual'
     });
-    if(!response.ok)throw Error('G5 unavailable');
+    if(!response.ok)throw Error('Catalog unavailable');
     return parseProduct(await response.text(),target,fx);
    }catch{
-    fail('No se pudo confirmar el producto con G5.',502);
+    fail('No se pudo confirmar el producto.',502);
    }
   });
   const subtotal=items.reduce((sum,item)=>sum+item.price*item.qty,0);
